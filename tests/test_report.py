@@ -25,7 +25,11 @@ def _inventory():
                 {"name": "Test GPU", "vram": "12.0 GB", "driver_version": "1.0"}
             ],
             "motherboard": {"manufacturer": "TestBoard", "model": "TB-1"},
-            "bios": {"manufacturer": "TestBIOS", "version": "1.0", "release_date": "20240101"},
+            "bios": {
+                "manufacturer": "TestBIOS",
+                "version": "1.0",
+                "release_date": "20240101",
+            },
             "system_serial_number": "TEST123",
             "monitors": [
                 {"manufacturer": "TST", "product": "P27", "serial": "SN1"}

@@ -51,8 +51,10 @@ def collect():
         minutes = int((uptime_seconds % 3600) // 60)
 
         uptime_str = []
-        if days > 0: uptime_str.append(f"{days}d")
-        if hours > 0: uptime_str.append(f"{hours}h")
+        if days > 0:
+            uptime_str.append(f"{days}d")
+        if hours > 0:
+            uptime_str.append(f"{hours}h")
         uptime_str.append(f"{minutes}m")
         data["uptime"] = " ".join(uptime_str)
 

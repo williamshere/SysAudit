@@ -34,7 +34,7 @@ def _read_uninstall_key(root, path):
                 continue
             try:
 
-                def _val(name):
+                def _val(name, sk=sk):
                     try:
                         v, _ = winreg.QueryValueEx(sk, name)
                         return v
@@ -47,7 +47,9 @@ def _read_uninstall_key(root, path):
                 if _val("SystemComponent") == 1:
                     continue
                 # Skip bare KB hotfix entries; they add noise, not signal.
-                if str(name).startswith("KB") and _val("Publisher") == "Microsoft Corporation":
+                if str(name).startswith("KB") and _val("Publisher") == (
+                    "Microsoft Corporation"
+                ):
                     continue
                 results.append(
                     {
@@ -75,11 +77,12 @@ def collect():
         return {"available": False, "reason": "winreg unavailable"}
 
     base = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+    base32 = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
     programs = []
     seen = set()
     for root, path in (
         (winreg.HKEY_LOCAL_MACHINE, base),
-        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE, base32),
         (winreg.HKEY_CURRENT_USER, base),
     ):
         try:

@@ -42,12 +42,13 @@ def _hardware_section(hw):
         return _unavailable(hw.get("reason", "unknown"))
     parts = []
     cpu = hw.get("cpu", {})
+    max_clock = cpu.get("max_clock_mhz")
     parts.append(
         "<h3>Processor</h3><table>"
         + _kv_row("Model", cpu.get("model"))
         + _kv_row("Physical cores", cpu.get("physical_cores"))
         + _kv_row("Logical cores", cpu.get("logical_cores"))
-        + _kv_row("Max clock", f"{cpu.get('max_clock_mhz')} MHz" if cpu.get("max_clock_mhz") else None)
+        + _kv_row("Max clock", f"{max_clock} MHz" if max_clock else None)
         + "</table>"
     )
     ram = hw.get("ram", {})
@@ -80,7 +81,10 @@ def _hardware_section(hw):
 
     battery = hw.get("battery", {})
     if battery and battery.get("percent") is not None:
-        plugged_str = " (Plugged in)" if battery.get("power_plugged") else " (On battery)"
+        if battery.get("power_plugged"):
+            plugged_str = " (Plugged in)"
+        else:
+            plugged_str = " (On battery)"
         parts.append(
             "<h3>Battery</h3><table>"
             + _kv_row("Charge", f"{battery.get('percent')}%{plugged_str}")
@@ -97,7 +101,8 @@ def _hardware_section(hw):
             )
         )
     board = hw.get("motherboard", {})
-    if board.get("available", True) and (board.get("manufacturer") or board.get("model")):
+    has_board = board.get("manufacturer") or board.get("model")
+    if board.get("available", True) and has_board:
         parts.append(
             "<h3>Motherboard</h3><table>"
             + _kv_row("Manufacturer", board.get("manufacturer"))
@@ -105,7 +110,8 @@ def _hardware_section(hw):
             + "</table>"
         )
     bios = hw.get("bios", {})
-    if bios.get("available", True) and (bios.get("version") or bios.get("manufacturer")):
+    has_bios = bios.get("version") or bios.get("manufacturer")
+    if bios.get("available", True) and has_bios:
         parts.append(
             "<h3>BIOS</h3><table>"
             + _kv_row("Manufacturer", bios.get("manufacturer"))
@@ -138,6 +144,8 @@ def _os_section(osd):
     if not osd.get("available", True):
         return _unavailable(osd.get("reason", "unknown"))
     domain = osd.get("domain") or osd.get("workgroup")
+    users = osd.get("logged_in_users")
+    users_str = ", ".join(users) if users else None
     return (
         "<table>"
         + _kv_row("Hostname", osd.get("hostname"))
@@ -150,7 +158,7 @@ def _os_section(osd):
         + _kv_row("OS installed", osd.get("install_date"))
         + _kv_row("Last boot", osd.get("last_boot"))
         + _kv_row("Uptime", osd.get("uptime"))
-        + _kv_row("Logged-in Users", ", ".join(osd.get("logged_in_users", [])) if osd.get("logged_in_users") else None)
+        + _kv_row("Logged-in Users", users_str)
         + _kv_row(
             "Windows activated",
             {True: "Yes", False: "No"}.get(osd.get("windows_activated"), None),
@@ -181,12 +189,13 @@ def _network_section(net):
     parts = []
     for a in adapters:
         ips = [i["address"] for i in a.get("ipv4", [])]
+        dhcp = {True: "Yes", False: "No"}.get(a.get("dhcp_enabled"))
         body = (
             "<table>"
             + _kv_row("Link", "Up" if a.get("is_up") else "Down")
             + _kv_row("MAC", a.get("mac"))
             + _kv_row("IPv4", ", ".join(ips) or None)
-            + _kv_row("DHCP", {True: "Yes", False: "No"}.get(a.get("dhcp_enabled"), None))
+            + _kv_row("DHCP", dhcp)
             + _kv_row("Gateway", ", ".join(a.get("gateway", [])) or None)
             + _kv_row("DNS", ", ".join(a.get("dns_servers", [])) or None)
             + "</table>"
@@ -218,7 +227,9 @@ def _security_section(sec):
                 )
             )
         else:
-            parts.append("<h3>Antivirus</h3>" + _unavailable("no AV product registered"))
+            parts.append(
+                "<h3>Antivirus</h3>" + _unavailable("no AV product registered")
+            )
     else:
         parts.append("<h3>Antivirus</h3>" + _unavailable(av.get("reason", "unknown")))
     fw = sec.get("firewall", {})
@@ -227,7 +238,10 @@ def _security_section(sec):
             "<h3>Firewall</h3>"
             + _table(
                 ("Profile", "State"),
-                [(k.title(), v.get("state")) for k, v in fw.get("profiles", {}).items()],
+                [
+                    (k.title(), v.get("state"))
+                    for k, v in fw.get("profiles", {}).items()
+                ],
             )
         )
     else:
@@ -261,7 +275,9 @@ def _security_section(sec):
             )
         parts.append("<h3>Windows Update</h3>" + body)
     else:
-        parts.append("<h3>Windows Update</h3>" + _unavailable(pu.get("reason", "unknown")))
+        parts.append(
+            "<h3>Windows Update</h3>" + _unavailable(pu.get("reason", "unknown"))
+        )
     return "".join(parts)
 
 
@@ -299,7 +315,9 @@ def generate_html(inventory, generated_at=None):
     sections = [
         _section("Hardware", _hardware_section(inventory.get("hardware", {}))),
         _section("Operating System", _os_section(inventory.get("os", {}))),
-        _section("Installed Software", _software_section(inventory.get("software", {}))),
+        _section(
+            "Installed Software", _software_section(inventory.get("software", {}))
+        ),
         _section("Network", _network_section(inventory.get("network", {}))),
         _section("Security", _security_section(inventory.get("security", {}))),
     ]

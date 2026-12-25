@@ -102,7 +102,9 @@ def test_security_subchecks_degrade_off_windows():
     "state, up_to_date",
     [(0x061100, True), (0x061110, False), (0x071100, True), (0x071110, False)],
 )
-def test_antivirus_product_state_decodes_current_and_outdated_signatures(state, up_to_date):
+def test_antivirus_product_state_decodes_current_and_outdated_signatures(
+    state, up_to_date
+):
     class Product:
         def __init__(self, state):
             self.displayName = "Test AV"
@@ -139,8 +141,6 @@ def test_hardware_collect_battery():
         assert data["battery"]["power_plugged"] is True
 
 def test_os_info_uptime_and_users():
-    import psutil
-
     with mock.patch("psutil.boot_time", return_value=1000), \
          mock.patch("psutil.users") as m_users, \
          mock.patch("datetime.datetime") as m_datetime:

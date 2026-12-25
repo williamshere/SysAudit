@@ -101,7 +101,11 @@ def _bitlocker():
             current = {"volume": m.group(1)}
             volumes.append(current)
         elif current:
-            m2 = re.match(r"\s*(Protection Status|Conversion Status|Encryption Method)\s*:\s*(.+)", line)
+            m2 = re.match(
+                r"\s*(Protection Status|Conversion Status"
+                r"|Encryption Method)\s*:\s*(.+)",
+                line,
+            )
             if m2:
                 current[m2.group(1).lower().replace(" ", "_")] = m2.group(2).strip()
     if not volumes:
